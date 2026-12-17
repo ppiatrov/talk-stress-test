@@ -20,7 +20,8 @@
     --blue-fill: #0F5FCC;
     --ink: #111111;
     --font: "Lab Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    --safe-top: max(env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px));
+    /* верхний отступ = вырез экрана + кнопки Telegram в полноэкранном режиме (складываются) */
+    --safe-top: calc(max(env(safe-area-inset-top), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
     --safe-bottom: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
   }
   * { box-sizing: border-box; margin: 0; padding: 0;
@@ -47,7 +48,8 @@
     width: calc(320 / 1920 * 100%); height: calc(220 / 1080 * 100%); }
 
   .ui { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; align-items: center;
-        padding: calc(var(--safe-top) + 24px) 20px calc(var(--safe-bottom) + 18px); }
+        padding: calc(var(--safe-top) + 44px) 20px calc(var(--safe-bottom) + 18px); }
+  #screen-result .ui { padding-top: calc(var(--safe-top) + 52px); }
   .grow { flex: 1 1 auto; min-height: 8px; }
   .logo { display: block; width: 101px; height: auto; flex: 0 0 auto; }
 
@@ -88,12 +90,19 @@
   /* ---------- Экран 2 ---------- */
   .score { margin-top: 20px; font: 400 16.5px/1.25 var(--font); text-align: center; }
   .score b { font-weight: 700; }
-  .card {
-    margin-top: 32px; width: min(calc(100vw - 70px), 380px);
-    background: #fff; color: var(--ink); border-radius: 16px; padding: 22px 22px 24px;
-  }
-  .card p { font: 400 16.5px/21px var(--font); text-wrap: pretty; }
-  .card p.final { margin-top: 14px; font-weight: 500; }
+  /* результат — сообщение от чайки */
+  .grow-top { flex: 2 1 auto; min-height: 22px; }
+  .grow-bottom { flex: 3 1 auto; min-height: 22px; }
+  .msg { --fs: clamp(16px, 2.75vh, 22px); display: flex; align-items: flex-end; gap: 10px;
+         width: min(calc(100vw - 32px), 430px); }
+  .avatar { flex: 0 0 auto; width: clamp(44px, calc(40vw - 85px), 76px); height: clamp(44px, calc(40vw - 85px), 76px); border-radius: 50%;
+            box-shadow: 0 0 0 2.5px #fff; display: block; }
+  .bubble { position: relative; flex: 1 1 auto; min-width: 0; background: #fff; color: var(--ink);
+            border-radius: 22px 22px 22px 6px; padding: calc(var(--fs) * .75) calc(var(--fs) * 1.0) calc(var(--fs) * .95); }
+  .bubble .tail { position: absolute; left: -9px; bottom: 0; width: 16px; height: 20px; display: block; }
+  .bubble .name { font: 700 calc(var(--fs) * .8)/1.2 var(--font); color: var(--blue); margin-bottom: calc(var(--fs) * .3); }
+  .bubble p { font: 400 var(--fs)/1.3 var(--font); text-wrap: pretty; }
+  .bubble p.final { margin-top: calc(var(--fs) * .65); font-weight: 500; }
   .buttons { display: flex; flex-direction: column; align-items: center; gap: 10px;
              margin-bottom: clamp(22px, 5.3vh, 45px); }
   .btn { width: 233px; height: 51px; border-radius: 13px; cursor: pointer; font: 500 18px/1 var(--font);
@@ -115,9 +124,8 @@
     .ui { padding-top: calc(var(--safe-top) + 32px); }
     .title { font-size: 32px; max-width: 520px; }
     .score { font-size: 19.5px; margin-top: 22px; }
-    .card { width: 440px; margin-top: 36px; padding: 26px 28px 28px; border-radius: 18px; }
-    .card p { font-size: 19.5px; line-height: 25px; }
-    .card p.final { margin-top: 16px; }
+    .msg { --fs: 22px; width: 520px; gap: 12px; }
+    .avatar { width: 88px; height: 88px; }
     #hold { width: 280px; height: 61px; border-radius: 15px; font-size: 31px; }
     .hold-wrap { gap: 18px; }
     .hint { font-size: 18.5px; }
@@ -163,11 +171,17 @@
     <div class="ui">
       <h2 class="title rise">Ваш результат</h2>
       <p class="score rise d1" id="score"></p>
-      <div class="card rise d2">
-        <p id="result-main"></p>
-        <p class="final" id="result-final"></p>
+      <div class="grow-top"></div>
+      <div class="msg rise d2">
+        <img class="avatar" src="assets/gull-avatar.webp" alt="Чайка" draggable="false">
+        <div class="bubble">
+          <svg class="tail" viewBox="0 0 16 20" aria-hidden="true"><path d="M9 0 C9 10 6 16 0 20 L16 20 L16 0 Z" fill="#fff"/></svg>
+          <div class="name">Чайка</div>
+          <p id="result-main"></p>
+          <p class="final" id="result-final"></p>
+        </div>
       </div>
-      <div class="grow"></div>
+      <div class="grow-bottom"></div>
       <div class="buttons rise d3">
         <button id="go-talk" class="btn btn-primary" type="button">Перейти в Контур.Толк</button>
         <button id="again" class="btn btn-secondary" type="button">Повторить сеанс</button>
@@ -285,27 +299,16 @@ const TALK_URL = "https://t.me/kontur_talk";
     const im = new Image(); im.onload = () => { rigReady++; }; im.src = `assets/gull/${n}.webp`; rigImgs[n] = im;
   });
   const DEG = Math.PI / 180;
-  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  function rotCW(p, c, a) {       // поворот точки по часовой стрелке (экранные координаты)
-    const dx = p[0] - c[0], dy = p[1] - c[1], co = Math.cos(a), si = Math.sin(a);
-    return [c[0] + dx * co - dy * si, c[1] + dx * si + dy * co];
-  }
   function drawRig(t) {
     if (t <= 0.001 || rigReady < 4) { rigCanvas.style.visibility = "hidden"; return; }
     rigCanvas.style.visibility = "visible";
-    const { P, M, T } = RIG, c = rctx;
+    const { P, M } = RIG, c = rctx;
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.clearRect(0, 0, 320, 220);
     c.drawImage(rigImgs.patch, 0, 0);
     c.save();
     c.translate(P[0], P[1]); c.rotate(-RIG.HEAD * t * DEG); c.translate(-P[0], -P[1]);
-    const ja = RIG.JAW * t * DEG, Tr = rotCW(T, M, ja);
-    const t1 = lerp(M, T, 0.97), t2 = lerp(M, Tr, 0.97);
-    c.fillStyle = "#3A1830";
-    c.beginPath(); c.moveTo(M[0], M[1]); c.lineTo(t1[0], t1[1]); c.lineTo(t2[0], t2[1]); c.closePath(); c.fill();
-    const a = lerp(M, Tr, 0.2), b = lerp(M, Tr, 0.8), k = lerp(lerp(M, T, 0.5), lerp(M, Tr, 0.5), 0.45);
-    c.fillStyle = "#C9483F";
-    c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(k[0], k[1], b[0], b[1]); c.closePath(); c.fill();
+    const ja = RIG.JAW * t * DEG;
     c.save(); c.translate(M[0], M[1]); c.rotate(ja); c.translate(-M[0], -M[1]); c.drawImage(rigImgs.jaw, 0, 0); c.restore();
     c.drawImage(rigImgs.head, 0, 0);
     c.restore();
