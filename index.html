@@ -127,13 +127,14 @@
 
   /* ===== экран результата: крупное число по картинке ===== */
   .scrim { position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(16,20,60,.30) 0%, rgba(16,20,60,0) 22%, rgba(16,20,60,0) 38%, rgba(14,18,58,.55) 62%, rgba(12,16,52,.82) 100%); }
+    background: linear-gradient(180deg, rgba(16,20,60,.16) 0%, rgba(16,20,60,0) 20%, rgba(16,20,60,0) 46%, rgba(14,18,58,.30) 68%, rgba(12,16,52,.48) 100%); }
+  #screen-result .title, .hero, #screen-result .card { text-shadow: 0 1px 2px rgba(10,12,40,.35), 0 2px 16px rgba(10,12,40,.45); }
   #screen-result .title { font-weight: 700; font-size: clamp(24px, 7.4vw, 31px); }
   .hero { display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center; }
   .hero .num { font: 700 clamp(86px, 17vh, 150px)/0.92 var(--font); letter-spacing: -0.04em; }
   .hero .unit { font: 500 clamp(38px, 7.4vh, 66px)/1 var(--font); color: rgba(255,255,255,.82); margin-top: .08em; }
   #screen-result .card { background: transparent; color: #fff; padding: 0; text-align: center; border-radius: 0;
-    width: min(calc(100vw - 40px), 440px); --fs: clamp(17px, 2.6vh, 21px); text-shadow: 0 1px 10px rgba(10,12,40,.35); }
+    width: min(calc(100vw - 40px), 440px); --fs: clamp(17px, 2.6vh, 21px); }
   #screen-result .buttons { margin-top: 26px; }
   #screen-result .card p { font-size: clamp(19px, 3vh, 23px); line-height: 1.3; }
   #screen-result .grow-top { flex: 1 1 auto; } #screen-result .grow-bottom { flex: 1 1 auto; min-height: 16px; }
@@ -210,7 +211,7 @@ const TALK_URL = "https://t.me/kontur_talk";
       text: "Крики слышны уже в соседней переговорке. Сходите на прогулку" },
     { to: 30, bg: "assets/bg-3.webp", fx: 803 / 1920,  zoom: 1,     anchor: "center", chrome: "#7791D3",
       text: "Крики дошли до коллеги из соседнего офиса. Сегодня работайте до 17:00" },
-    { to: 40, bg: "assets/bg-4.webp", fx: 494 / 1920,  zoom: 1.144, anchor: "top", chrome: "#375DA0",
+    { to: 40, bg: "assets/bg-4.webp", fx: 494 / 1920,  zoom: 1.144, anchor: "bottom", chrome: "#375DA0",
       text: "Крики услышали в другом городе. Не копите стресс — берите выходной" },
     { to: 50, bg: "assets/bg-5.webp", fx: 1497 / 1920, zoom: 1,     anchor: "center", chrome: "#3C5FA3",
       text: "Крики услышал лыжник на горе и чуть не упал. Чтобы тоже удержаться, идите в отпуск" }
@@ -261,7 +262,7 @@ const TALK_URL = "https://t.me/kontur_talk";
     const s = Math.max(W / IMG_W, H / IMG_H) * (portrait ? (cfg.zoom || 1) : 1);
     const w = IMG_W * s, h = IMG_H * s;
     const x = Math.min(0, Math.max(W - w, W / 2 - cfg.fx * w));
-    const y = portrait && cfg.anchor === "bottom" ? H - h : portrait && cfg.anchor === "top" ? 0 : (H - h) / 2;
+    const y = portrait && cfg.anchor === "bottom" ? H - h : (H - h) / 2;
     scene.style.width = w + "px"; scene.style.height = h + "px";
     scene.style.transform = `translate(${x}px, ${y}px)`;
     return { x, y, s, portrait };
