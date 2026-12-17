@@ -88,8 +88,6 @@
   .hint { font: 400 16px/1.2 var(--font); text-align: center; }
 
   /* ---------- Экран 2 ---------- */
-  .score { margin-top: 20px; font: 400 16.5px/1.25 var(--font); text-align: center; }
-  .score b { font-weight: 700; }
   /* результат — белая карточка; совет от Чайки Толика */
   .grow-top { flex: 2 1 auto; min-height: 22px; }
   .grow-bottom { flex: 3 1 auto; min-height: 22px; }
@@ -97,12 +95,6 @@
           background: #fff; color: var(--ink); border-radius: 18px;
           padding: calc(var(--fs) * 1.15) calc(var(--fs) * 1.15) calc(var(--fs) * 1.2); }
   .card p { font: 400 var(--fs)/1.3 var(--font); text-wrap: pretty; }
-  .advice { display: flex; align-items: center; gap: calc(var(--fs) * .7);
-            margin-top: calc(var(--fs) * 1.0); padding-top: calc(var(--fs) * 1.0); border-top: 1px solid #E6E8EE; }
-  .avatar { flex: 0 0 auto; width: clamp(46px, calc(var(--fs) * 2.9), 64px); height: clamp(46px, calc(var(--fs) * 2.9), 64px);
-            border-radius: 50%; display: block; }
-  .advice .label { font: 500 calc(var(--fs) * .78)/1.25 var(--font); color: #6B7385; margin-bottom: calc(var(--fs) * .2); }
-  .card .advice p { font-weight: 700; }
   .buttons { display: flex; flex-direction: column; align-items: center; gap: 10px;
              margin-bottom: clamp(22px, 5.3vh, 45px); }
   .btn { width: 233px; height: 51px; border-radius: 13px; cursor: pointer; font: 500 18px/1 var(--font);
@@ -123,7 +115,6 @@
   @media (min-width: 700px) and (min-height: 680px) {
     .ui { padding-top: calc(var(--safe-top) + 32px); }
     .title { font-size: 32px; max-width: 520px; }
-    .score { font-size: 19.5px; margin-top: 22px; }
     .card { --fs: 22px; width: 500px; }
     #hold { width: 280px; height: 61px; border-radius: 15px; font-size: 31px; }
     .hold-wrap { gap: 18px; }
@@ -132,6 +123,20 @@
     .buttons { gap: 12px; }
     .logo { width: 122px; }
   }
+
+
+  /* ===== экран результата: крупное число по картинке ===== */
+  .scrim { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(16,20,60,.30) 0%, rgba(16,20,60,0) 22%, rgba(16,20,60,0) 38%, rgba(14,18,58,.55) 62%, rgba(12,16,52,.82) 100%); }
+  #screen-result .title { font-weight: 700; font-size: clamp(24px, 7.4vw, 31px); }
+  .hero { display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center; }
+  .hero .num { font: 700 clamp(86px, 17vh, 150px)/0.92 var(--font); letter-spacing: -0.04em; }
+  .hero .unit { font: 500 clamp(38px, 7.4vh, 66px)/1 var(--font); color: rgba(255,255,255,.82); margin-top: .08em; }
+  #screen-result .card { background: transparent; color: #fff; padding: 0; text-align: center; border-radius: 0;
+    width: min(calc(100vw - 40px), 440px); --fs: clamp(17px, 2.6vh, 21px); text-shadow: 0 1px 10px rgba(10,12,40,.35); }
+  #screen-result .buttons { margin-top: 26px; }
+  #screen-result .card p { font-size: clamp(19px, 3vh, 23px); line-height: 1.3; }
+  #screen-result .grow-top { flex: 1 1 auto; } #screen-result .grow-bottom { flex: 1 1 auto; min-height: 16px; }
 
   @media (prefers-reduced-motion: reduce) {
     #scream .a { animation: none !important; }
@@ -167,21 +172,15 @@
     <div class="scene" id="scene-result">
       <img class="bg" id="result-bg" src="" alt="" draggable="false">
     </div>
+    <div class="scrim"></div>
     <div class="ui">
-      <h2 class="title rise">Ваш результат</h2>
-      <p class="score rise d1" id="score"></p>
+      <h2 class="title rise">Длина вашего крика</h2>
       <div class="grow-top"></div>
+      <div class="hero rise d1" id="hero"></div>
+      <div class="grow-bottom"></div>
       <div class="card rise d2">
         <p id="result-main"></p>
-        <div class="advice">
-          <img class="avatar" src="assets/gull-avatar.webp" alt="Чайка Толик" draggable="false">
-          <div>
-            <div class="label" data-typo>Совет от Чайки Толика:</div>
-            <p id="result-final"></p>
-          </div>
-        </div>
       </div>
-      <div class="grow-bottom"></div>
       <div class="buttons rise d3">
         <button id="go-talk" class="btn btn-primary" type="button">Перейти в Контур.Толк</button>
         <button id="again" class="btn btn-secondary" type="button">Повторить сеанс</button>
@@ -206,20 +205,15 @@ const TALK_URL = "https://t.me/kontur_talk";
   const MAIN_SCENE = { bg: "assets/bg-main.webp", fx: 379 / 1920, zoom: 1, anchor: "center", chrome: "#285F4E" };
   const LEVELS = [
     { to: 10, bg: "assets/bg-1.webp", fx: 803 / 1920,  zoom: 1,     anchor: "center", chrome: "#3B5786",
-      text: "Хорошие новости. Ваш стресс минимальный — крики слышит только коллега за соседним столом",
-      final: "Сходите вместе на обед" },
+      text: "Крики слышит только коллега за соседним столом. Сходите вместе на обед" },
     { to: 20, bg: "assets/bg-2.webp", fx: 1128 / 1920, zoom: 1,     anchor: "center", chrome: "#4E5797",
-      text: "Ваши крики слышны уже в соседней переговорке. Коллеги за вас волнуются, мы тоже",
-      final: "Прогуляйтесь на свежем воздухе" },
+      text: "Крики слышны уже в соседней переговорке. Сходите на прогулку" },
     { to: 30, bg: "assets/bg-3.webp", fx: 803 / 1920,  zoom: 1,     anchor: "center", chrome: "#7791D3",
-      text: "А это уже серьезно — ваши крики дошли до коллеги из соседнего офиса. Пора принимать меры",
-      final: "Заканчивайте работу пораньше" },
-    { to: 40, bg: "assets/bg-4.webp", fx: 494 / 1920,  zoom: 1.144, anchor: "bottom", chrome: "#375DA0",
-      text: "Ваши крики услышали в другом городе. Если так продолжите, стресс накопится, как снежный ком",
-      final: "Вам нужен выходной" },
+      text: "Крики дошли до коллеги из соседнего офиса. Сегодня работайте до 17:00" },
+    { to: 40, bg: "assets/bg-4.webp", fx: 494 / 1920,  zoom: 1.144, anchor: "top", chrome: "#375DA0",
+      text: "Крики услышали в другом городе. Не копите стресс — берите выходной" },
     { to: 50, bg: "assets/bg-5.webp", fx: 1497 / 1920, zoom: 1,     anchor: "center", chrome: "#3C5FA3",
-      text: "Ваши крики услышал лыжник на горе и чуть не упал от испуга. Вы тоже на грани падения",
-      final: "Напишите заявление на отпуск" }
+      text: "Крики услышал лыжник на горе и чуть не упал. Чтобы тоже удержаться, идите в отпуск" }
   ];
   const levelOf = (n) => LEVELS.findIndex((l) => n <= l.to);
 
@@ -267,7 +261,7 @@ const TALK_URL = "https://t.me/kontur_talk";
     const s = Math.max(W / IMG_W, H / IMG_H) * (portrait ? (cfg.zoom || 1) : 1);
     const w = IMG_W * s, h = IMG_H * s;
     const x = Math.min(0, Math.max(W - w, W / 2 - cfg.fx * w));
-    const y = portrait && cfg.anchor === "bottom" ? H - h : (H - h) / 2;
+    const y = portrait && cfg.anchor === "bottom" ? H - h : portrait && cfg.anchor === "top" ? 0 : (H - h) / 2;
     scene.style.width = w + "px"; scene.style.height = h + "px";
     scene.style.transform = `translate(${x}px, ${y}px)`;
     return { x, y, s, portrait };
@@ -416,9 +410,8 @@ const TALK_URL = "https://t.me/kontur_talk";
     currentLevel = lv;
     resultBg.src = L.bg;
     sceneResult.parentElement.style.backgroundColor = L.chrome;
-    $("score").innerHTML = typo(`Длина вашего крика — <b>${n} ${plural(n, ["буква", "буквы", "букв"])}</b>`);
+    $("hero").innerHTML = `<div class="num">${n}</div><div class="unit">${plural(n, ["буква", "буквы", "букв"])}</div>`;
     $("result-main").textContent = typo(L.text);
-    $("result-final").textContent = typo(L.final);
     testScreen.classList.remove("active");
     resultScreen.classList.add("active");
     placeScene(sceneResult, L);
