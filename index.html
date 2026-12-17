@@ -90,19 +90,19 @@
   /* ---------- Экран 2 ---------- */
   .score { margin-top: 20px; font: 400 16.5px/1.25 var(--font); text-align: center; }
   .score b { font-weight: 700; }
-  /* результат — сообщение от чайки */
+  /* результат — белая карточка; совет от Чайки Толика */
   .grow-top { flex: 2 1 auto; min-height: 22px; }
   .grow-bottom { flex: 3 1 auto; min-height: 22px; }
-  .msg { --fs: clamp(16px, 2.75vh, 22px); display: flex; align-items: flex-end; gap: 10px;
-         width: min(calc(100vw - 32px), 430px); }
-  .avatar { flex: 0 0 auto; width: clamp(44px, calc(40vw - 85px), 76px); height: clamp(44px, calc(40vw - 85px), 76px); border-radius: 50%;
-            box-shadow: 0 0 0 2.5px #fff; display: block; }
-  .bubble { position: relative; flex: 1 1 auto; min-width: 0; background: #fff; color: var(--ink);
-            border-radius: 22px 22px 22px 6px; padding: calc(var(--fs) * .75) calc(var(--fs) * 1.0) calc(var(--fs) * .95); }
-  .bubble .tail { position: absolute; left: -9px; bottom: 0; width: 16px; height: 20px; display: block; }
-  .bubble .name { font: 700 calc(var(--fs) * .8)/1.2 var(--font); color: var(--blue); margin-bottom: calc(var(--fs) * .3); }
-  .bubble p { font: 400 var(--fs)/1.3 var(--font); text-wrap: pretty; }
-  .bubble p.final { margin-top: calc(var(--fs) * .65); font-weight: 500; }
+  .card { --fs: clamp(17px, 2.75vh, 22px); width: min(calc(100vw - 44px), 440px);
+          background: #fff; color: var(--ink); border-radius: 18px;
+          padding: calc(var(--fs) * 1.15) calc(var(--fs) * 1.15) calc(var(--fs) * 1.2); }
+  .card p { font: 400 var(--fs)/1.3 var(--font); text-wrap: pretty; }
+  .advice { display: flex; align-items: center; gap: calc(var(--fs) * .7);
+            margin-top: calc(var(--fs) * 1.0); padding-top: calc(var(--fs) * 1.0); border-top: 1px solid #E6E8EE; }
+  .avatar { flex: 0 0 auto; width: clamp(46px, calc(var(--fs) * 2.9), 64px); height: clamp(46px, calc(var(--fs) * 2.9), 64px);
+            border-radius: 50%; display: block; }
+  .advice .label { font: 500 calc(var(--fs) * .78)/1.25 var(--font); color: #6B7385; margin-bottom: calc(var(--fs) * .2); }
+  .card .advice p { font-weight: 700; }
   .buttons { display: flex; flex-direction: column; align-items: center; gap: 10px;
              margin-bottom: clamp(22px, 5.3vh, 45px); }
   .btn { width: 233px; height: 51px; border-radius: 13px; cursor: pointer; font: 500 18px/1 var(--font);
@@ -124,8 +124,7 @@
     .ui { padding-top: calc(var(--safe-top) + 32px); }
     .title { font-size: 32px; max-width: 520px; }
     .score { font-size: 19.5px; margin-top: 22px; }
-    .msg { --fs: 22px; width: 520px; gap: 12px; }
-    .avatar { width: 88px; height: 88px; }
+    .card { --fs: 22px; width: 500px; }
     #hold { width: 280px; height: 61px; border-radius: 15px; font-size: 31px; }
     .hold-wrap { gap: 18px; }
     .hint { font-size: 18.5px; }
@@ -172,13 +171,14 @@
       <h2 class="title rise">Ваш результат</h2>
       <p class="score rise d1" id="score"></p>
       <div class="grow-top"></div>
-      <div class="msg rise d2">
-        <img class="avatar" src="assets/gull-avatar.webp" alt="Чайка" draggable="false">
-        <div class="bubble">
-          <svg class="tail" viewBox="0 0 16 20" aria-hidden="true"><path d="M9 0 C9 10 6 16 0 20 L16 20 L16 0 Z" fill="#fff"/></svg>
-          <div class="name">Чайка</div>
-          <p id="result-main"></p>
-          <p class="final" id="result-final"></p>
+      <div class="card rise d2">
+        <p id="result-main"></p>
+        <div class="advice">
+          <img class="avatar" src="assets/gull-avatar.webp" alt="Чайка Толик" draggable="false">
+          <div>
+            <div class="label" data-typo>Совет от Чайки Толика:</div>
+            <p id="result-final"></p>
+          </div>
         </div>
       </div>
       <div class="grow-bottom"></div>
@@ -229,7 +229,7 @@ const TALK_URL = "https://t.me/kontur_talk";
     let r = s.replace(/ — /g, NB + "— ").replace(/(\d) /g, "$1" + NB);
     for (let i = 0; i < 2; i++)
       r = r.replace(/(^|[\s\u00A0«(])([А-Яа-яЁёA-Za-z]{1,2}|[Бб]ез|[Дд]ля|[Нн]ад|[Пп]од|[Пп]ри|[Пп]ро|[Ии]з-за) /g, "$1$2" + NB);
-    return r.replace(/ (же|ли|бы)(?=[\s.,!?]|$)/g, NB + "$1");
+    return r.replace(/ (же|ли|бы)(?=[\s.,!?]|$)/g, NB + "$1").replace(/Чайки Толика/g, "Чайки" + NB + "Толика");
   }
   document.querySelectorAll("[data-typo]").forEach((el) => { el.textContent = typo(el.textContent); });
 
