@@ -141,24 +141,7 @@
 
   /* заголовок главной: жирный, на 1 px крупнее */
   #screen-test .title { font-weight: 700; font-size: clamp(22px, 6.9vw, 27px); }
-  /* ряд: «Повторить сеанс» + «поделиться» */
-  .row2 { display: flex; gap: 10px; width: 233px; }
-  .row2 .btn-secondary { flex: 1 1 auto; width: auto; }
-  .btn-icon { flex: 0 0 51px; width: 51px; padding: 0; }
-  .btn-icon svg { width: 24px; height: 24px; display: block; }
-  /* окно «Поделиться» */
-  .sheet-wrap { position: absolute; inset: 0; z-index: 5; background: rgba(8,10,30,.45); display: none; align-items: flex-end; justify-content: center; }
-  .sheet-wrap.open { display: flex; }
-  .sheet button[hidden] { display: none; }
-  .sheet { width: 100%; max-width: 480px; background: #fff; color: var(--ink); border-radius: 18px 18px 0 0;
-           padding: 18px 16px calc(var(--safe-bottom) + 16px); }
-  .sheet h3 { font: 700 18px/1.2 var(--font); margin: 0 4px 12px; }
-  .sheet button { display: flex; align-items: center; gap: 12px; width: 100%; height: 52px; border: 0; background: #F2F4F8;
-                  border-radius: 13px; font: 500 17px/1 var(--font); color: var(--ink); padding: 0 16px; margin-top: 8px; cursor: pointer; }
-  .sheet button svg { width: 22px; height: 22px; flex: none; }
-  .sheet .cancel { background: transparent; justify-content: center; color: #6B7385; }
-
-  @media (min-width: 700px) and (min-height: 680px) { #screen-test .title { font-size: 33px; } .row2 { width: 280px; gap: 12px; } .btn-icon { flex-basis: 60px; width: 60px; } }
+  @media (min-width: 700px) and (min-height: 680px) { #screen-test .title { font-size: 33px; } }
   @media (prefers-reduced-motion: reduce) {
     #scream .a { animation: none !important; }
     #screen-result .rise { animation-duration: .01s !important; }
@@ -204,21 +187,9 @@
       </div>
       <div class="buttons rise d3">
         <button id="go-talk" class="btn btn-primary" type="button">Перейти в Контур.Толк</button>
-        <div class="row2">
-          <button id="again" class="btn btn-secondary" type="button">Повторить сеанс</button>
-          <button id="share" class="btn btn-secondary btn-icon" type="button" aria-label="Поделиться"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
-        </div>
+        <button id="again" class="btn btn-secondary" type="button">Повторить сеанс</button>
       </div>
       <img class="logo" src="assets/logo.png" alt="Контур Толк" draggable="false">
-    </div>
-    <div class="sheet-wrap" id="sheet">
-      <div class="sheet">
-        <h3>Поделиться результатом</h3>
-        <button type="button" id="share-story"><svg viewBox="0 0 24 24" fill="none" stroke="#2291FF" stroke-width="2"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2.2"/><circle cx="12" cy="12" r="4.5"/></svg>Выложить в сторис</button>
-        <button type="button" id="share-chat"><svg viewBox="0 0 24 24" fill="none" stroke="#2291FF" stroke-width="2" stroke-linejoin="round"><path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/><path d="M10 13l4-4"/></svg>Отправить в чат</button>
-        <button type="button" id="share-save"><svg viewBox="0 0 24 24" fill="none" stroke="#2291FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Сохранить картинку</button>
-        <button type="button" class="cancel" id="sheet-cancel">Отмена</button>
-      </div>
     </div>
   </section>
 </div>
@@ -227,11 +198,6 @@
 // ================= ССЫЛКА КНОПКИ «Перейти в Контур.Толк» =================
 // Чтобы поменять, куда ведёт кнопка, замените адрес в кавычках на следующей строке.
 const TALK_URL = "https://t.me/kontur_talk";
-
-// ================= ССЫЛКА НА ТЕСТ ДЛЯ «ПОДЕЛИТЬСЯ» =================
-// Сюда впишите ссылку на бота, например "https://t.me/ИМЯ_БОТА?startapp".
-// Пока строка пустая, делимся адресом сайта с тестом.
-const SHARE_URL = "";
 // ===========================================================================
 
 (() => {
@@ -445,7 +411,6 @@ const SHARE_URL = "";
 
   function showResult(n) {
     const lv = levelOf(n), L = LEVELS[lv];
-    lastN = n;
     currentLevel = lv;
     resultBg.src = L.bg;
     sceneResult.parentElement.style.backgroundColor = L.chrome;
@@ -460,7 +425,6 @@ const SHARE_URL = "";
   }
 
   function again() {
-    sheet.classList.remove("open");
     resultScreen.classList.remove("active");
     testScreen.classList.add("active");
     resetTest();
@@ -477,45 +441,6 @@ const SHARE_URL = "";
       try { if (tg.openLink) { tg.openLink(TALK_URL); return; } } catch (e) {}
     }
     window.open(TALK_URL, "_blank");
-  });
-
-
-  // ================= ПОДЕЛИТЬСЯ =================
-  let lastN = 0;
-  const shareUrl = () => SHARE_URL || (location.origin + location.pathname);
-  const storyImg = (n) => new URL(`assets/story/${n}.jpg`, location.href).href;
-  const caption = (n) => typo(`Длина моего крика — ${n} ${plural(n, ["буква", "буквы", "букв"])}. А у тебя?`);
-  const sheet = $("sheet");
-  const isPhone = tg && ["ios", "android"].includes(tg.platform);
-  const can = (v) => tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v);
-  $("share-story").hidden = !(isPhone && can("7.8") && tg.shareToStory);
-  $("share").addEventListener("click", () => { sheet.classList.add("open"); haptic("light"); });
-  $("sheet-cancel").addEventListener("click", () => sheet.classList.remove("open"));
-  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.classList.remove("open"); });
-
-  $("share-story").addEventListener("click", () => {
-    sheet.classList.remove("open");
-    const params = { text: caption(lastN) };
-    const premium = tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.is_premium;
-    if (premium) params.widget_link = { url: shareUrl(), name: "Узнать свой уровень стресса" };
-    try { tg.shareToStory(storyImg(lastN), params); } catch (e) {}
-  });
-
-  $("share-chat").addEventListener("click", () => {
-    sheet.classList.remove("open");
-    const text = caption(lastN) + " Узнай свой уровень стресса:";
-    const link = `https://t.me/share/url?url=${encodeURIComponent(shareUrl())}&text=${encodeURIComponent(text)}`;
-    if (tg && tg.openTelegramLink) { try { tg.openTelegramLink(link); return; } catch (e) {} }
-    if (navigator.share) { navigator.share({ text, url: shareUrl() }).catch(() => {}); return; }
-    window.open(link, "_blank");
-  });
-
-  $("share-save").addEventListener("click", () => {
-    sheet.classList.remove("open");
-    const url = storyImg(lastN), name = `krik-${lastN}.jpg`;
-    if (can("8.0") && tg.downloadFile) { try { tg.downloadFile({ url, file_name: name }); return; } catch (e) {} }
-    if (tg && tg.openLink) { try { tg.openLink(url); return; } catch (e) {} }
-    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   });
 
   // заранее подгружаем фоны результатов, чтобы они появлялись сразу
