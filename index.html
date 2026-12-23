@@ -43,9 +43,7 @@
   /* фон-картинка: размер и сдвиг считает JS (кадрирование как в макете) */
   .scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; pointer-events: none; }
   .scene .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .scene canvas.rig { position: absolute; visibility: hidden;
-    left: calc(250 / 1920 * 100%); top: calc(390 / 1080 * 100%);
-    width: calc(320 / 1920 * 100%); height: calc(220 / 1080 * 100%); }
+  #snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
   .ui { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; align-items: center;
         padding: calc(var(--safe-top) + 44px) 20px calc(var(--safe-bottom) + 18px); }
@@ -85,7 +83,8 @@
   #hold .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: var(--blue-fill); }
   #hold .label { position: relative; }
   #hold.pressed { transform: scale(.97); }
-  .hint { font: 400 16px/1.2 var(--font); text-align: center; }
+  .hint { font: 400 16px/1.3 var(--font); text-align: center; }
+  .hint span { display: block; }
 
   /* ---------- Экран 2 ---------- */
   /* результат — белая карточка; совет от Чайки Толика */
@@ -155,8 +154,8 @@
   <section id="screen-test" class="screen active" aria-label="Тест">
     <div class="scene" id="scene-test">
       <img class="bg" src="assets/bg-main.webp" alt="" draggable="false">
-      <canvas class="rig" id="rig" width="640" height="440"></canvas>
     </div>
+    <canvas id="snow" aria-hidden="true"></canvas>
     <div class="ui">
       <h1 class="title" data-typo>Тест на уровень стресса</h1>
       <div id="scream" aria-live="polite"><span class="cursor"></span></div>
@@ -165,7 +164,7 @@
         <button id="hold" type="button" aria-label="Снять стресс — удерживайте кнопку">
           <span class="fill"></span><span class="label">Снять стресс</span>
         </button>
-        <p class="hint" data-typo>Удерживайте кнопку</p>
+        <p class="hint"><span data-typo>Зажми кнопку и кричи</span><span data-typo>Отпусти, когда полегчает</span></p>
       </div>
       <img class="logo" src="assets/logo.png" alt="Контур Толк" draggable="false">
     </div>
@@ -286,44 +285,74 @@ const TALK_URL = "https://t.me/kontur_talk";
   let currentLevel = 0;
   function layoutAll() {
     layoutTest();
+    if (snowOn) sizeSnow();
     placeScene(sceneResult, LEVELS[currentLevel]);
   }
 
-  // ================= ЧАЙКА: голова вверх, клюв открыт =================
-  const RIG = { P: [122, 142], M: [166, 116], T: [273, 72], HEAD: 20, JAW: 26 };   // точки в пикселях слоя 320×220
-  const rigCanvas = $("rig"), rctx = rigCanvas.getContext("2d");
-  const rigImgs = {}; let rigReady = 0;
-  ["patch", "head", "jaw", "scarf"].forEach((n) => {
-    const im = new Image(); im.onload = () => { rigReady++; }; im.src = `assets/gull/${n}.webp`; rigImgs[n] = im;
-  });
-  const DEG = Math.PI / 180;
-  function drawRig(t) {
-    if (t <= 0.001 || rigReady < 4) { rigCanvas.style.visibility = "hidden"; return; }
-    rigCanvas.style.visibility = "visible";
-    const { P, M } = RIG, c = rctx;
-    c.setTransform(2, 0, 0, 2, 0, 0);
-    c.clearRect(0, 0, 320, 220);
-    c.drawImage(rigImgs.patch, 0, 0);
-    c.save();
-    c.translate(P[0], P[1]); c.rotate(-RIG.HEAD * t * DEG); c.translate(-P[0], -P[1]);
-    const ja = RIG.JAW * t * DEG;
-    c.save(); c.translate(M[0], M[1]); c.rotate(ja); c.translate(-M[0], -M[1]); c.drawImage(rigImgs.jaw, 0, 0); c.restore();
-    c.drawImage(rigImgs.head, 0, 0);
-    c.restore();
-    c.drawImage(rigImgs.scarf, 0, 0);
+  // ================= СНЕГ: чем дольше держим кнопку, тем сильнее =================
+  const SNOW_MAX = 320;      // снежинок на экране телефона в самый сильный снег
+  const snowCanvas = $("snow"), sctx = snowCanvas.getContext("2d");
+  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let flakes = [], snowOn = false, snowRaf = 0, snowLast = 0, snowK = 0, snowW = 0, snowH = 0;
+  // мазки с мягким краем и зерном, как снежинки на самой иллюстрации
+  const FLAKE_PX = [12, 18, 26, 36];                       // размеры в пикселях исходной картинки
+  const flakeSprites = FLAKE_PX.map((px) => Array.from({ length: 6 }, (_, i) => {
+    const c = document.createElement("canvas"); c.width = c.height = px;
+    const g = c.getContext("2d"), d = g.createImageData(px, px), mid = (px - 1) / 2;
+    const rx = px * (0.28 + (i % 3) * 0.06), ry = px * (0.2 + (i % 2) * 0.04), p1 = Math.random() * 6.3, p2 = Math.random() * 6.3;
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) {
+      const u = (x - mid) / rx, v = (y - mid - Math.sin(u * 1.6) * px * 0.02) / ry, an = Math.atan2(v, u);
+      const edge = 1 + 0.05 * Math.sin(an * 2 + p1) + 0.05 * Math.sin(an * 3 + p2);
+      const body = Math.max(0, Math.min(1, (edge - Math.hypot(u, v)) * 1.7 + 0.2));    // мягкий край
+      const grain = Math.random(), k = (y * px + x) * 4, tone = 205 + Math.random() * 50;
+      d.data[k] = tone; d.data[k + 1] = tone; d.data[k + 2] = Math.min(255, tone + 22);
+      d.data[k + 3] = 255 * body * (1 - grain * (0.3 + 0.6 * (1 - body)));              // зерно: сильнее по краю
+    }
+    g.putImageData(d, 0, 0);
+    return c;
+  }));
+  function sizeSnow() {
+    const q = 1 / mainPlace.s;                             // разрешение снега = разрешению картинки
+    snowW = testScreen.clientWidth; snowH = testScreen.clientHeight;
+    snowCanvas.width = Math.round(snowW * q); snowCanvas.height = Math.round(snowH * q);
+    sctx.setTransform(q, 0, 0, q, 0, 0);
   }
-  let rigT = 0, rigTarget = 0, rigRaf = 0, rigLast = 0;
-  function rigLoop(now) {
-    const dt = Math.min(0.05, (now - rigLast) / 1000); rigLast = now;
-    rigT += (rigTarget - rigT) * (1 - Math.exp(-dt * 11));
-    if (Math.abs(rigTarget - rigT) < 0.003) rigT = rigTarget;
-    const e = rigT * rigT * (3 - 2 * rigT);
-    drawRig(e);
-    rigRaf = rigT !== rigTarget ? requestAnimationFrame(rigLoop) : 0;
+  function addFlake() {
+    const near = Math.pow(Math.random(), 1.8);           // 0 — далёкая мелкая, 1 — близкая крупная
+    flakes.push({ x: Math.random() * snowW * 1.4 - snowW * 0.05, y: Math.random() * snowH * 0.9 - snowH * 0.1,
+      near, size: 9 + near * 17, v: 55 + near * 95, a: 0.5 + near * 0.45, age: 0,
+      rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 1.6, ph: Math.random() * 6.3,
+      img: flakeSprites[Math.min(3, Math.floor(near * 4))][(Math.random() * 6) | 0] });
   }
-  function setRig(target) {
-    rigTarget = target;
-    if (!rigRaf) { rigLast = performance.now(); rigRaf = requestAnimationFrame(rigLoop); }
+  function snowLoop(now) {
+    const dt = Math.min(0.05, (now - snowLast) / 1000); snowLast = now;
+    if (snowOn) snowK = Math.min(1, snowK + dt * RATE / MAX);   // максимум — вместе с 50-й «А»
+    const area = Math.min(2.5, Math.max(1, snowW * snowH / 300000));
+    const want = snowOn ? (12 + (SNOW_MAX - 12) * Math.pow(snowK, 1.5)) * area * (calm ? 0.25 : 1) : 0;
+    while (flakes.length < want) addFlake();
+    const speed = 1 + 1.7 * snowK, wind = calm ? 0 : -(10 + 170 * snowK * snowK);
+    sctx.clearRect(0, 0, snowW, snowH);
+    flakes = flakes.filter((f) => f.y < snowH + 20 && f.x > -30);
+    for (const f of flakes) {
+      f.age += dt; f.rot += f.vr * dt;
+      f.y += f.v * speed * dt;
+      f.x += (wind * (0.5 + f.near * 0.7) + Math.sin(f.age * 1.7 + f.ph) * 14) * dt;
+      sctx.save();
+      sctx.globalAlpha = f.a * Math.min(1, f.age / 0.35);
+      sctx.translate(f.x, f.y); sctx.rotate(f.rot);
+      sctx.drawImage(f.img, -f.size / 2, -f.size / 2, f.size, f.size);
+      sctx.restore();
+    }
+    snowRaf = snowOn || flakes.length ? requestAnimationFrame(snowLoop) : 0;
+  }
+  function startSnow() {
+    flakes = []; snowK = 0; snowOn = true; sizeSnow();
+    if (!snowRaf) { snowLast = performance.now(); snowRaf = requestAnimationFrame(snowLoop); }
+  }
+  function clearSnow() {
+    snowOn = false; flakes = [];
+    cancelAnimationFrame(snowRaf); snowRaf = 0;
+    sctx.clearRect(0, 0, snowW, snowH);
   }
 
   // ================= УДЕРЖАНИЕ =================
@@ -375,7 +404,7 @@ const TALK_URL = "https://t.me/kontur_talk";
     holding = true;
     resetTest();
     btn.classList.add("pressed");
-    setRig(1);
+    startSnow();
     startT = performance.now();
     tick();
   }
@@ -385,7 +414,7 @@ const TALK_URL = "https://t.me/kontur_talk";
     holding = false;
     cancelAnimationFrame(raf);
     btn.classList.remove("pressed");
-    setRig(0);
+    snowOn = false;          // новые снежинки не появляются, старые долетают
     if (count < 1) return;
     busy = true;
     const n = count;
@@ -425,6 +454,7 @@ const TALK_URL = "https://t.me/kontur_talk";
   }
 
   function again() {
+    clearSnow();
     resultScreen.classList.remove("active");
     testScreen.classList.add("active");
     resetTest();
